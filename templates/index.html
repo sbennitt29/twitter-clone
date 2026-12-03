@@ -1,1 +1,14 @@
 <!-- Extend base.html and add this page’s heading and content. -->
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h2>Home</h2>
+<img src="/static/campus.jpeg" alt="The Robert Day Science Center at CMC" width="600">
+  {% for message in messages %}
+  <article data-message-id="{{ message.id }}">
+    <p>{{ message.username }} (Age: {{ message.age }})</p>
+    <p>{{ message.message }}</p>
+    <p>Posted: <time datetime="{{ message.created_at }}">{{ message.created_at }}</time></p>
+  </article>
+{% endfor %}
+{% endblock %}

@@ -42,6 +42,49 @@ def create_app(database_path="social.db"):
     # Add the five HTML routes here, before return app.
     # Use connect(request) whenever a route needs the database.
     # Use templates.TemplateResponse to render your HTML files.
+    
+    @app.get("/")
+    def home(request: Request):
+        with connect(request) as db:
+            messages = db.execute("""
+                SELECT messages.id, messages.message, users.username, users.age, messages.created_at
+                FROM messages
+                JOIN users ON messages.sender_id = users.id
+                ORDER BY messages.created_at DESC
+            """).fetchall()
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            context={"messages": messages}
+        )
+
+    @app.get("/login")
+    def login(request: Request):
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html"
+        )
+    
+    @app.get("/logout")
+    def logout(request: Request):
+        return templates.TemplateResponse(
+            request=request,
+            name="logout.html"
+        )
+    
+    @app.get("/create_message")
+    def create_message(request: Request):
+        return templates.TemplateResponse(
+            request=request,
+            name="create_message.html"
+        )
+    
+    @app.get("/create_user")
+    def create_user(request: Request):
+        return templates.TemplateResponse(
+            request=request,
+            name="create_user.html"
+        )
 
     return app
 
