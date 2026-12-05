@@ -3,6 +3,22 @@
 {% block title %}Home{% endblock %}
 {% block content %}
 <h2>Home</h2>
+
+<form action="/" method="get">
+  <label for="search">Search posts:</label>
+  <input type="text" id="search" name="search"
+    value="{{ search }}" placeholder="Search messages...">
+  <label for="author">Author:</label>
+  <input type="text" id="author" name="author"
+    value="{{ author }}" placeholder="Search usernames...">
+  <button type="submit">Search</button>
+  <a href="/">Clear search</a>
+</form>
+
+{% if not messages %}
+    <p>No matching posts found.</p>
+{% endif %}
+
 <img src="/static/campus.jpeg" alt="The Robert Day Science Center at CMC" width="600">
   {% for message in messages %}
   <article data-message-id="{{ message.id }}">
@@ -10,5 +26,17 @@
     <p>{{ message.message }}</p>
     <p>Posted: <time datetime="{{ message.created_at }}">{{ message.created_at }}</time></p>
   </article>
+
 {% endfor %}
+
+<div class="pagination">
+  {% if has_previous %}
+    <a href="/?page={{ page - 1 }}&amp;search={{ search | urlencode }}&amp;author={{ author | urlencode }}">Previous</a>
+  {% endif %}
+  <span>Page {{ page }}</span>
+  {% if has_next %}
+    <a href="/?page={{ page + 1 }}&amp;search={{ search | urlencode }}&amp;author={{ author | urlencode }}">Next</a>
+  {% endif %}
+</div>
+
 {% endblock %}

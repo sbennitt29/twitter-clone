@@ -54,18 +54,38 @@ def create_app(database_path="social.db"):
         return {"status": "ready"}
 
     @app.get("/")
-    def home(request: Request):
+    def home(request: Request, search: str = '', author: str = '', page: int = 1):
+        page = max(1, page)
+        per_page = 50
+        offset = (page - 1) * per_page
         with connect(request) as db:
             messages = db.execute("""
                 SELECT messages.id, messages.message, users.username, messages.created_at
                 FROM messages
                 JOIN users ON messages.sender_id = users.id
-                ORDER BY messages.created_at DESC
-            """).fetchall()
+                WHERE messages.message LIKE ? AND users.username LIKE ?
+                ORDER BY messages.created_at DESC, messages.id DESC
+                LIMIT ? OFFSET ?
+            """, [f'%{search}%', f'%{author}%', per_page, offset]).fetchall()
+            total = db.execute("""
+                SELECT count(*)
+                FROM messages
+                JOIN users ON messages.sender_id = users.id
+                WHERE messages.message LIKE ? AND users.username LIKE ?
+            """, [f'%{search}%', f'%{author}%']).fetchone()[0]
+        has_previous = page > 1
+        has_next = page * per_page < total
         return templates.TemplateResponse(
             request=request,
             name="index.html",
-            context={"messages": messages}
+            context={
+                "messages": messages,
+                "search": search,
+                "author": author,
+                "page": page,
+                "has_previous": has_previous,
+                "has_next": has_next
+            }
         )
 
     @app.get("/login")
