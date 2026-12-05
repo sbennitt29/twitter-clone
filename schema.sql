@@ -4,7 +4,9 @@ CREATE TABLE users (
     id INTEGER PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
-    age INTEGER
+    age INTEGER,
+    description TEXT NOT NULL DEFAULT ''
+
 );
 
 CREATE TABLE messages (

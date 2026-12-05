@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile{% endblock %}
+{% block content %}
+
+<h2>Edit Profile</h2>
+
+<form action="/edit_profile" method="post">
+    <label for="description">Your description:</label>
+    <textarea id="description" name="description">{{ user.description }}</textarea>
+    <button type="submit">Save Changes</button>
+    <a href="/profile/{{ user.username | urlencode }}">Cancel</a>
+</form>
+
+{% endblock %}

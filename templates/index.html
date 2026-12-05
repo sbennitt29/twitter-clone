@@ -22,7 +22,7 @@
 <img src="/static/campus.jpeg" alt="The Robert Day Science Center at CMC" width="600">
   {% for message in messages %}
   <article data-message-id="{{ message.id }}">
-    <p>{{ message.username }}</p>
+    <p><a href="/profile/{{ message.username | urlencode }}">{{ message.username }}</a></p>
     <p>{{ message.message }}</p>
     <p>Posted: <time datetime="{{ message.created_at }}">{{ message.created_at }}</time></p>
     {% if message.edited_at %}

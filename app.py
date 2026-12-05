@@ -232,6 +232,59 @@ def create_app(database_path="social.db"):
             )
         return RedirectResponse('/', status_code=303)
 
+    @app.get("/profile/{username}")
+    def profile(request: Request, username: str):
+        with connect(request) as db:
+            user = db.execute(
+                'SELECT id, username, description FROM users WHERE username = ?',
+                [username]
+            ).fetchone()
+            if not user:
+                return HTMLResponse("User not found.", status_code=404)
+            messages = db.execute("""
+                SELECT message, created_at, edited_at
+                FROM messages
+                WHERE sender_id = ?
+                ORDER BY created_at DESC, id DESC
+                LIMIT 20
+                """, [user['id']]).fetchall()
+        return templates.TemplateResponse(
+            request=request,
+            name="profile.html",
+            context={"user": user, "messages": messages}
+        )
+
+    @app.get("/edit_profile")
+    def edit_profile(request: Request):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
+        with connect(request) as db:
+            user = db.execute(
+                'SELECT username, description FROM users WHERE username = ?',
+                [current_user]
+            ).fetchone()
+        return templates.TemplateResponse(
+            request=request,
+            name="edit_profile.html",
+            context={"user": user}
+        )
+
+    @app.post("/edit_profile")
+    def edit_profile_post(request: Request, description: str = Form('')):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
+        with connect(request) as db:
+            db.execute(
+                'UPDATE users SET description = ? WHERE username = ?',
+                [description, current_user]
+            )
+        return RedirectResponse(
+            request.url_for('profile', username=current_user),
+            status_code=303
+        )
+
     @app.get("/create_user")
     def create_user(request: Request):
         return templates.TemplateResponse(
