@@ -10,10 +10,13 @@
   <h1>My Community</h1>
   <nav>
     <a href="/">Home</a>
-    <a href="/login">Login</a>
-    <a href="/logout">Logout</a>
-    <a href="/create_message">Create Message</a>
-    <a href="/create_user">Create User</a>
+    {% if current_user %}
+      <a href="/logout">Logout</a>
+      <a href="/create_message">Create Message</a>
+    {% else %}
+      <a href="/login">Login</a>
+      <a href="/create_user">Create User</a>
+    {% endif %}
   </nav>
   {% block content %}{% endblock %}
 </body>

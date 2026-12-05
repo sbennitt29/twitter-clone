@@ -3,4 +3,17 @@
 {% block title %}Create Message{% endblock %}
 {% block content %}
   <h2>Create Message</h2>
+
+  <form action="/create_message" method="post">
+    <label>Message:</label>
+    <textarea name="message" placeholder="Write your message here..." required></textarea>
+    <button type="submit">Post Message</button>
+  </form>
+  
+    {% if message_created %}
+    <p>Message successfully created!</p>
+    {% endif %}
+    {% if empty_message %}
+    <p>Please enter a message.</p>
+    {% endif %}
 {% endblock %}

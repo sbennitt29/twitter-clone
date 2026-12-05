@@ -2,10 +2,12 @@
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 import sqlite3
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Form
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from db_create import initialize_database
+import secrets
 
 HERE = Path(__file__).resolve().parent
 
@@ -31,23 +33,31 @@ def create_app(database_path="social.db"):
         yield
 
     app = FastAPI(lifespan=lifespan)
+    sessions = {}
     app.state.database_path = Path(database_path).resolve()
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    templates = Jinja2Templates(directory=HERE / "templates")
+
+    def get_current_user(request):
+        token = request.cookies.get('session')
+        return sessions.get(token)
+
+    def user_context(request):
+        return {"current_user": get_current_user(request)}
+
+    templates = Jinja2Templates(
+        directory=HERE / "templates",
+        context_processors=[user_context]
+    )
 
     @app.get("/health")
     def health():
         return {"status": "ready"}
 
-    # Add the five HTML routes here, before return app.
-    # Use connect(request) whenever a route needs the database.
-    # Use templates.TemplateResponse to render your HTML files.
-    
     @app.get("/")
     def home(request: Request):
         with connect(request) as db:
             messages = db.execute("""
-                SELECT messages.id, messages.message, users.username, users.age, messages.created_at
+                SELECT messages.id, messages.message, users.username, messages.created_at
                 FROM messages
                 JOIN users ON messages.sender_id = users.id
                 ORDER BY messages.created_at DESC
@@ -64,26 +74,111 @@ def create_app(database_path="social.db"):
             request=request,
             name="login.html"
         )
-    
+
+    @app.post('/login', response_class=HTMLResponse)
+    def login_post(request: Request, username: str = Form(''),
+                   password: str = Form('')):
+        with connect(request) as db:
+            row = db.execute(
+                'SELECT count(*) FROM users WHERE username = ? AND password = ?',
+                [username, password]
+            ).fetchone()
+        if row[0] == 0:
+            return templates.TemplateResponse(
+                request=request,
+                name='login.html',
+                context={'bad_credentials': True}
+            )
+        response = RedirectResponse('/', status_code=303)
+        token = secrets.token_hex(32)
+        sessions[token] = username
+        response.set_cookie('session', token, httponly=True)
+        return response
+
     @app.get("/logout")
     def logout(request: Request):
-        return templates.TemplateResponse(
-            request=request,
-            name="logout.html"
-        )
-    
+        token = request.cookies.get('session')
+        sessions.pop(token, None)
+        response = RedirectResponse('/', status_code=303)
+        response.delete_cookie('session')
+        return response
+
     @app.get("/create_message")
     def create_message(request: Request):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
         return templates.TemplateResponse(
             request=request,
             name="create_message.html"
         )
-    
+
+    @app.post('/create_message', response_class=HTMLResponse)
+    def create_message_post(request: Request, message: str = Form('')):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
+        if not message.strip():
+            return templates.TemplateResponse(
+                request=request,
+                name='create_message.html',
+                context={'empty_message': True}
+            )
+        with connect(request) as db:
+            row = db.execute(
+                'SELECT id FROM users WHERE username = ?',
+                [current_user]
+            ).fetchone()
+            if row is None:
+                return RedirectResponse('/login', status_code=303)
+            sender_id = row[0]
+            db.execute(
+                'INSERT INTO messages (sender_id, message) VALUES (?, ?)',
+                [sender_id, message]
+            )
+        return RedirectResponse('/', status_code=303)
+
     @app.get("/create_user")
     def create_user(request: Request):
         return templates.TemplateResponse(
             request=request,
             name="create_user.html"
+        )
+
+    @app.post('/create_user', response_class=HTMLResponse)
+    def create_user_post(request: Request, username: str = Form(''),
+                         password: str = Form(''), confirm: str = Form('')):
+        if not username.strip() or not password or not confirm:
+            return templates.TemplateResponse(
+                request=request,
+                name='create_user.html',
+                context={'missing_fields': True}
+            )
+        if password != confirm:
+            return templates.TemplateResponse(
+                request=request,
+                name='create_user.html',
+                context={'password_mismatch': True}
+            )
+        with connect(request) as db:
+            row = db.execute(
+                'SELECT count(*) FROM users WHERE username = ?',
+                [username]
+            ).fetchone()
+            if row[0] > 0:
+                return templates.TemplateResponse(
+                    request=request,
+                    name='create_user.html',
+                    context={'username_taken': True}
+                )
+            db.execute(
+                'INSERT INTO users (username, password) VALUES (?, ?)',
+                [username, password]
+            )
+        return templates.TemplateResponse(
+            request=request,
+            name='create_user.html',
+            context={'user_created': True}
         )
 
     return app

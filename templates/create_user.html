@@ -3,4 +3,28 @@
 {% block title %}Create User{% endblock %}
 {% block content %}
   <h2>Create User</h2>
+
+  <form action="/create_user" method="post">
+    <label>Username:</label>
+    <input type="text" name="username" required>
+    <label>Password:</label>
+    <input type="password" name="password" required>
+    <label>Confirm Password:</label>
+    <input type="password" name="confirm" required>
+    <button type="submit">Create Account</button>
+  </form>
+
+    {% if password_mismatch %}
+    <p>Passwords do not match. Please try again.</p>
+    {% endif %}
+    {% if username_taken %}
+    <p>Username is already taken. Please choose another.</p>
+    {% endif %}
+    {% if user_created %}
+    <p>Account successfully created! <a href="/login">Log in here.</a></p>
+    {% endif %}
+    {% if missing_fields %}
+    <p>All fields are required.</p>
+    {% endif %}
+
 {% endblock %}
