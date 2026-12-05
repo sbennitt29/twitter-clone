@@ -6,7 +6,14 @@ CREATE TABLE users (
     password TEXT NOT NULL,
     age INTEGER,
     description TEXT NOT NULL DEFAULT ''
+);
 
+CREATE TABLE replies (
+    id INTEGER PRIMARY KEY,
+    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    sender_id INTEGER NOT NULL REFERENCES users(id),
+    message TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT current_timestamp
 );
 
 CREATE TABLE messages (

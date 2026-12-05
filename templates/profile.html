@@ -29,10 +29,28 @@
     {% endif %}
     {% if current_user == user.username %}
       <a href="/edit_message/{{ message.id }}">Edit</a>
-      <form action="/delete_message/{{ message.id }}" method="post">
+      <form action="/delete_message/{{ message.id }}" method="post"
+          onsubmit="return confirm('Are you sure you want to delete this post?');">
         <button type="submit">Delete</button>
       </form>
     {% endif %}
+  <div class="replies">
+    {% for reply in replies %}
+      {% if message.id == reply.message_id %}
+        <div class="reply">
+          <p><a href="/profile/{{ reply.username | urlencode }}">{{ reply.username }}</a></p>
+          <p>{{ reply.message }}</p>
+          <p>Posted: <time datetime="{{ reply.created_at }}">{{ reply.created_at }}</time></p>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if current_user %}
+    <form action="/reply/{{ message.id }}" method="post">
+      <textarea name="message" placeholder="Write a reply..." required></textarea>
+      <button type="submit">Reply</button>
+    </form>
+  {% endif %}
   </article>
 {% endfor %}
 

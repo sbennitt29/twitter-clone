@@ -17,6 +17,7 @@ def connect(request):
     """Use with connect(request) as db to save changes and close the connection."""
     connection = sqlite3.connect(request.app.state.database_path)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     try:
         with connection:
             yield connection
@@ -74,6 +75,13 @@ def create_app(database_path="social.db"):
                 JOIN users ON messages.sender_id = users.id
                 WHERE messages.message LIKE ? AND users.username LIKE ?
             """, [f'%{search}%', f'%{author}%']).fetchone()[0]
+            replies = db.execute("""
+                SELECT replies.id, replies.message_id, replies.message,
+                       replies.created_at, users.username
+                FROM replies
+                JOIN users ON replies.sender_id = users.id
+                ORDER BY replies.created_at ASC, replies.id ASC
+            """).fetchall()
         has_previous = page > 1
         has_next = page * per_page < total
         return templates.TemplateResponse(
@@ -81,6 +89,7 @@ def create_app(database_path="social.db"):
             name="index.html",
             context={
                 "messages": messages,
+                "replies": replies,
                 "search": search,
                 "author": author,
                 "page": page,
@@ -242,16 +251,27 @@ def create_app(database_path="social.db"):
             if not user:
                 return HTMLResponse("User not found.", status_code=404)
             messages = db.execute("""
-                SELECT message, created_at, edited_at
+                SELECT id, message, created_at, edited_at
                 FROM messages
                 WHERE sender_id = ?
                 ORDER BY created_at DESC, id DESC
                 LIMIT 20
                 """, [user['id']]).fetchall()
+            replies = db.execute("""
+                SELECT replies.id, replies.message_id, replies.message,
+                       replies.created_at, users.username
+                FROM replies
+                JOIN users ON replies.sender_id = users.id
+                ORDER BY replies.created_at ASC, replies.id ASC
+            """).fetchall()
         return templates.TemplateResponse(
             request=request,
             name="profile.html",
-            context={"user": user, "messages": messages}
+            context={
+                "user": user,
+                "messages": messages,
+                "replies": replies
+            }
         )
 
     @app.get("/edit_profile")
@@ -284,6 +304,33 @@ def create_app(database_path="social.db"):
             request.url_for('profile', username=current_user),
             status_code=303
         )
+
+    @app.post("/reply/{message_id}")
+    def reply_post(request: Request, message_id: int, message: str = Form('')):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
+        if not message.strip():
+            return RedirectResponse('/', status_code=303)
+        with connect(request) as db:
+            original = db.execute(
+                'SELECT id FROM messages WHERE id = ?',
+                [message_id]
+            ).fetchone()
+            if original is None:
+                return HTMLResponse("Post not found.", status_code=404)
+            row = db.execute(
+                'SELECT id FROM users WHERE username = ?',
+                [current_user]
+            ).fetchone()
+            if row is None:
+                return RedirectResponse('/login', status_code=303)
+            sender_id = row['id']
+            db.execute(
+                'INSERT INTO replies (message_id, sender_id, message) VALUES (?, ?, ?)',
+                [message_id, sender_id, message]
+            )
+        return RedirectResponse('/', status_code=303)
 
     @app.get("/create_user")
     def create_user(request: Request):
