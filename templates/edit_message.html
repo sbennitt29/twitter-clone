@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Edit Message{% endblock %}
+{% block content %}
+
+<h2>Edit Message</h2>
+
+{% if empty_message %}
+    <p>Your message cannot be empty.</p>
+{% endif %}
+
+<form action="/edit_message/{{ message.id }}" method="post">
+    <label for="message">Edit your message:</label>
+    <textarea id="message" name="message" required>{{ message.message }}</textarea>
+    <button type="submit">Save Changes</button>
+    <a href="/">Cancel</a>
+</form>
+
+{% endblock %}

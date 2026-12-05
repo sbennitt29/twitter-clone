@@ -60,7 +60,8 @@ def create_app(database_path="social.db"):
         offset = (page - 1) * per_page
         with connect(request) as db:
             messages = db.execute("""
-                SELECT messages.id, messages.message, users.username, messages.created_at
+                SELECT messages.id, messages.message, users.username,
+                       messages.created_at, messages.edited_at
                 FROM messages
                 JOIN users ON messages.sender_id = users.id
                 WHERE messages.message LIKE ? AND users.username LIKE ?
@@ -155,6 +156,79 @@ def create_app(database_path="social.db"):
             db.execute(
                 'INSERT INTO messages (sender_id, message) VALUES (?, ?)',
                 [sender_id, message]
+            )
+        return RedirectResponse('/', status_code=303)
+
+    @app.get("/edit_message/{message_id}")
+    def edit_message(request: Request, message_id: int):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
+        with connect(request) as db:
+            message = db.execute("""
+                SELECT messages.id, messages.message, users.username
+                FROM messages
+                JOIN users ON messages.sender_id = users.id
+                WHERE messages.id = ?
+            """, [message_id]).fetchone()
+        if message is None:
+            return HTMLResponse("Post not found.", status_code=404)
+        if current_user != message['username']:
+            return HTMLResponse("You cannot edit another user's post.", status_code=403)
+        return templates.TemplateResponse(
+            request=request,
+            name="edit_message.html",
+            context={"message": message}
+        )
+
+    @app.post("/edit_message/{message_id}", response_class=HTMLResponse)
+    def edit_message_post(request: Request, message_id: int, message: str = Form('')):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
+        with connect(request) as db:
+            original = db.execute("""
+                SELECT messages.id, messages.message, users.username
+                FROM messages
+                JOIN users ON messages.sender_id = users.id
+                WHERE messages.id = ?
+            """, [message_id]).fetchone()
+            if original is None:
+                return HTMLResponse("Post not found.", status_code=404)
+            if current_user != original['username']:
+                return HTMLResponse("You cannot edit another user's post.", status_code=403)
+            if not message.strip():
+                return templates.TemplateResponse(
+                    request=request,
+                    name="edit_message.html",
+                    context={"message": original, "empty_message": True}
+                )
+            db.execute("""
+                UPDATE messages
+                SET message = ?, edited_at = current_timestamp
+                WHERE id = ?
+            """, [message, message_id])
+        return RedirectResponse('/', status_code=303)
+
+    @app.post("/delete_message/{message_id}")
+    def delete_message(request: Request, message_id: int):
+        current_user = get_current_user(request)
+        if not current_user:
+            return RedirectResponse('/login', status_code=303)
+        with connect(request) as db:
+            original = db.execute("""
+                SELECT messages.id, users.username
+                FROM messages
+                JOIN users ON messages.sender_id = users.id
+                WHERE messages.id = ?
+            """, [message_id]).fetchone()
+            if original is None:
+                return HTMLResponse("Post not found.", status_code=404)
+            if current_user != original['username']:
+                return HTMLResponse("You cannot delete another user's post.", status_code=403)
+            db.execute(
+                'DELETE FROM messages WHERE id = ?',
+                [message_id]
             )
         return RedirectResponse('/', status_code=303)
 

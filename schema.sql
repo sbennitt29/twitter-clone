@@ -11,7 +11,8 @@ CREATE TABLE messages (
     id INTEGER PRIMARY KEY,
     sender_id INTEGER NOT NULL REFERENCES users(id),
     message TEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT current_timestamp
+    created_at TIMESTAMP NOT NULL DEFAULT current_timestamp,
+    edited_at TIMESTAMP
 );
 
 -- Fictional accounts and posts for the campus board.
