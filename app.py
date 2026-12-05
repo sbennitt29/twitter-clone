@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from db_create import initialize_database
 import secrets
+from markdown_it import MarkdownIt
 
 HERE = Path(__file__).resolve().parent
 
@@ -49,6 +50,8 @@ def create_app(database_path="social.db"):
         directory=HERE / "templates",
         context_processors=[user_context]
     )
+    markdown = MarkdownIt("commonmark", {"html": False})
+    templates.env.filters["markdown"] = markdown.render
 
     @app.get("/health")
     def health():
