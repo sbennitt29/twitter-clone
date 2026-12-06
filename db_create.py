@@ -9,9 +9,11 @@ def initialize_database(database_path="social.db"):
     if not database.exists():
         schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
         clubs = Path(__file__).with_name("clubs.sql").read_text(encoding="utf-8")
+        sample_posts = Path(__file__).with_name("sample_posts.sql").read_text(encoding="utf-8")
         with closing(sqlite3.connect(database)) as connection:
             connection.executescript(schema)
             connection.executescript(clubs)
+            connection.executescript(sample_posts)
 
     with closing(sqlite3.connect(database)) as connection:
         columns = [
