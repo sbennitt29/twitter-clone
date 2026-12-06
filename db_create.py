@@ -2,6 +2,7 @@ from pathlib import Path
 import sqlite3
 from contextlib import closing
 
+
 def initialize_database(database_path="social.db"):
     """Create a missing database or update an existing one."""
     database = Path(database_path)
