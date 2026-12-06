@@ -4,6 +4,11 @@
 {% block content %}
   <h2>Create User</h2>
 
+  <p class="form-note">
+    Usernames and passwords are case-sensitive.
+    Remember your exact capitalization when logging in.
+  </p>
+
   <form action="/create_user" method="post">
     <label>Username:</label>
     <input type="text" name="username" required>

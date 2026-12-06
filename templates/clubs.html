@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Clubs{% endblock %}
+{% block content %}
+
+<h2>Premier League Clubs</h2>
+
+<p class="feed-intro">
+  Explore all {{ clubs | length }} clubs and join the conversation.
+</p>
+
+<div class="clubs-grid">
+
+  {% for club in clubs %}
+    <div class="club-card">
+
+      <div class="club-card-header">
+        <div class="default-avatar club-avatar">
+          {{ club.display_name[:2] | upper }}
+        </div>
+        <span class="club-badge">✓ Club</span>
+      </div>
+
+      <h3>{{ club.display_name }}</h3>
+
+      <p class="author-handle">@{{ club.username }}</p>
+
+      <p class="club-description">{{ club.description }}</p>
+
+      <a class="club-profile-button"
+         href="/profile/{{ club.username | urlencode }}">
+        View Profile
+      </a>
+
+    </div>
+  {% endfor %}
+
+</div>
+
+{% endblock %}

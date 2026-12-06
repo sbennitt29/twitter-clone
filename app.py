@@ -65,7 +65,8 @@ def create_app(database_path="social.db"):
         with connect(request) as db:
             messages = db.execute("""
                 SELECT messages.id, messages.message, users.username,
-                       messages.created_at, messages.edited_at
+                    messages.created_at, messages.edited_at,
+                    users.is_club, users.display_name
                 FROM messages
                 JOIN users ON messages.sender_id = users.id
                 WHERE messages.message LIKE ? AND users.username LIKE ?
@@ -80,7 +81,8 @@ def create_app(database_path="social.db"):
             """, [f'%{search}%', f'%{author}%']).fetchone()[0]
             replies = db.execute("""
                 SELECT replies.id, replies.message_id, replies.message,
-                       replies.created_at, users.username
+                    replies.created_at, users.username,
+                    users.is_club, users.display_name
                 FROM replies
                 JOIN users ON replies.sender_id = users.id
                 ORDER BY replies.created_at ASC, replies.id ASC
@@ -247,10 +249,11 @@ def create_app(database_path="social.db"):
     @app.get("/profile/{username}")
     def profile(request: Request, username: str):
         with connect(request) as db:
-            user = db.execute(
-                'SELECT id, username, description FROM users WHERE username = ?',
-                [username]
-            ).fetchone()
+            user = db.execute("""
+                SELECT id, username, description, is_club, display_name
+                FROM users
+                WHERE username = ?
+            """, [username]).fetchone()
             if not user:
                 return HTMLResponse("User not found.", status_code=404)
             messages = db.execute("""
@@ -260,9 +263,14 @@ def create_app(database_path="social.db"):
                 ORDER BY created_at DESC, id DESC
                 LIMIT 20
                 """, [user['id']]).fetchall()
+            post_count = db.execute(
+                'SELECT count(*) FROM messages WHERE sender_id = ?',
+                [user['id']]
+            ).fetchone()[0]
             replies = db.execute("""
                 SELECT replies.id, replies.message_id, replies.message,
-                       replies.created_at, users.username
+                    replies.created_at, users.username,
+                    users.is_club, users.display_name
                 FROM replies
                 JOIN users ON replies.sender_id = users.id
                 ORDER BY replies.created_at ASC, replies.id ASC
@@ -273,8 +281,24 @@ def create_app(database_path="social.db"):
             context={
                 "user": user,
                 "messages": messages,
-                "replies": replies
+                "replies": replies,
+                "post_count": post_count
             }
+        )
+
+    @app.get("/clubs")
+    def clubs(request: Request):
+        with connect(request) as db:
+            clubs = db.execute("""
+                SELECT username, display_name, description
+                FROM users
+                WHERE is_club = 1
+                ORDER BY display_name
+            """).fetchall()
+        return templates.TemplateResponse(
+            request=request,
+            name="clubs.html",
+            context={"clubs": clubs}
         )
 
     @app.get("/edit_profile")

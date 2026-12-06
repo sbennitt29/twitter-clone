@@ -2,12 +2,24 @@
 {% extends 'base.html' %}
 {% block title %}Home{% endblock %}
 {% block content %}
-<h2>Home</h2>
+<div class="home-hero">
+    <img src="/static/football.jpg"
+         alt="Football stadium on matchday">
+
+    <div class="hero-content">
+        <span class="hero-label">WELCOME TO THE COMMUNITY</span>
+
+        <h2>The Football Feed</h2>
+
+        <p>Your home for matchday conversations, club news,
+           transfer talk, and football debate.</p>
+    </div>
+</div>
 
 <form action="/" method="get">
   <label for="search">Search posts:</label>
   <input type="text" id="search" name="search"
-    value="{{ search }}" placeholder="Search messages...">
+    value="{{ search }}" placeholder="Search the conversation..."">
   <label for="author">Author:</label>
   <input type="text" id="author" name="author"
     value="{{ author }}" placeholder="Search usernames...">
@@ -19,10 +31,28 @@
     <p>No matching posts found.</p>
 {% endif %}
 
-<img src="/static/campus.jpeg" alt="The Robert Day Science Center at CMC" width="600">
   {% for message in messages %}
   <article data-message-id="{{ message.id }}">
-    <p><a href="/profile/{{ message.username | urlencode }}">{{ message.username }}</a></p>
+    <div class="post-author">
+      <div class="default-avatar {% if message.is_club %}club-avatar{% endif %}">
+        {% if message.is_club %}
+          {{ (message.display_name or message.username)[:2] | upper }}
+        {% else %}
+          {{ message.username[0] | upper }}
+        {% endif %}
+      </div>
+      <div class="author-details">
+        <div class="author-name">
+          <a href="/profile/{{ message.username | urlencode }}">
+            {{ message.display_name or message.username }}
+          </a>
+          {% if message.is_club %}
+            <span class="club-badge">✓ Club</span>
+          {% endif %}
+        </div>
+        <span class="author-handle">@{{ message.username }}</span>
+      </div>
+</div>
     <div class="post-content">{{ message.message | markdown | safe }}</div>
     <p>Posted: <time datetime="{{ message.created_at }}">{{ message.created_at }}</time></p>
     {% if message.edited_at %}
@@ -39,7 +69,26 @@
         {% for reply in replies %}
           {% if message.id == reply.message_id %}
             <div class="reply">
-              <p><a href="/profile/{{ reply.username | urlencode }}">{{ reply.username }}</a></p>
+              <div class="post-author reply-author">
+                <div class="default-avatar {% if reply.is_club %}club-avatar{% endif %}">
+                  {% if reply.is_club %}
+                    {{ (reply.display_name or reply.username)[:2] | upper }}
+                  {% else %}
+                    {{ reply.username[0] | upper }}
+                  {% endif %}
+                </div>
+                <div class="author-details">
+                  <div class="author-name">
+                    <a href="/profile/{{ reply.username | urlencode }}">
+                      {{ reply.display_name or reply.username }}
+                    </a>
+                    {% if reply.is_club %}
+                      <span class="club-badge">✓ Club</span>
+                    {% endif %}
+                  </div>
+                  <span class="author-handle">@{{ reply.username }}</span>
+                </div>
+              </div>
               <div class="reply-content">{{ reply.message | markdown | safe }}</div>
               <p>Posted: <time datetime="{{ reply.created_at }}">{{ reply.created_at }}</time></p>
             </div>

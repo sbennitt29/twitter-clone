@@ -3,22 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}My Community{% endblock %}</title>
+  <title>{% block title %}Home{% endblock %} | Premier League Hub</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <h1>My Community</h1>
-  <nav>
-    <a href="/">Home</a>
-    {% if current_user %}
-      <a href="/profile/{{ current_user | urlencode }}">My Profile</a>
-      <a href="/logout">Logout</a>
-      <a href="/create_message">Create Message</a>
-    {% else %}
-      <a href="/login">Login</a>
-      <a href="/create_user">Create User</a>
-    {% endif %}
-  </nav>
-  {% block content %}{% endblock %}
+
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-label">THE FOOTBALL COMMUNITY</span>
+      <h1>Premier League<span> Hub</span></h1>
+      <p>20 clubs. One community.</p>
+    </div>
+
+    <nav>
+      <a href="/">Home</a>
+      <a href="/clubs">Clubs</a>
+      {% if current_user %}
+        <a href="/profile/{{ current_user | urlencode }}">My Profile</a>
+        <a href="/logout">Logout</a>
+        <a href="/create_message" class="nav-button">+ Create Post</a>
+      {% else %}
+        <a href="/login">Login</a>
+        <a href="/create_user" class="nav-button">Join the Community</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <p>Premier League Hub</p>
+    <p>An unofficial football fan community.</p>
+  </footer>
+
 </body>
 </html>
